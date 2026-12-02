@@ -1,6 +1,5 @@
 import { createI18n } from 'vue-i18n'
-import en from './locales/en.json'
-import zhCN from './locales/zh-CN.json'
+import { languages } from '../shared/site-config/content'
 
 export const SUPPORTED = ['en', 'zh-CN']
 export const LOCALES = [
@@ -26,14 +25,14 @@ export const i18n = createI18n({
   globalInjection: true,
   locale: detectLocale(),
   fallbackLocale: 'en',
-  messages: { en, 'zh-CN': zhCN },
+  messages: structuredClone(languages),
 })
 
 export function setLocale(locale) {
   if (!SUPPORTED.includes(locale)) return
   i18n.global.locale.value = locale
   try {
-    localStorage.setItem(STORAGE_KEY, locale)
+    if (!document.documentElement.classList.contains('cms-preview')) localStorage.setItem(STORAGE_KEY, locale)
   } catch (e) {
     /* ignore */
   }

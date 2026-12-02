@@ -4,7 +4,7 @@
 
 ## 现有访问边界
 
-前端通过同源 `/api/pig-king` 访问 `server/community/index.js`，该入口按数据库 URL 选择私有 SQL 适配器。网站内容 CMS 仍由 PocketBase 提供 `/api/collections/*`，不在本次迁移范围。
+前端通过同源 `/api/pig-king` 访问 `server/community/index.js`，该入口按数据库 URL 选择私有 SQL 适配器。官网内容当前直接读取语言包，旧 PocketBase CMS 已下线，不在本次数据库迁移范围。
 
 | 功能 | HTTP 接口 | PostgreSQL 表 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ npm run dev:api:pg
 - 文件中的 `PUBLIC_ORIGIN=http://localhost:5173` 必须与实际浏览器来源一致。
 - `db:setup` 可重复执行，不覆盖已有凭据，不清空数据。Docker 命名卷保存开发数据，PostgreSQL 18 挂载 `/var/lib/postgresql`。
 - 开发库初始为空。真实 GitHub 登录需要在该本地文件补入独立测试 OAuth App 的 `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` 并配置回调；未配置时登录入口会标记不可用。
-- CMS 和 AI 模型仍需各自的本地服务/配置。本次数据库验证通过测试注入的 GitHub/模型响应完成，不调用生产账户或模型。
+- AI 模型仍需单独的本地服务/配置；官网内容直接读取语言包，不再需要本地 CMS 服务。本次数据库验证通过测试注入的 GitHub/模型响应完成，不调用生产账户或模型。
 
 检查 `http://127.0.0.1:8091/api/pig-king/health`，应返回 `status: ok` 与 `database: postgresql`。
 

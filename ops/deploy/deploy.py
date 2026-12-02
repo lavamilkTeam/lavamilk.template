@@ -35,7 +35,7 @@ def unpack(archive, destination, commit):
         for item in members:
             path = PurePosixPath(item.name)
             allowed = item.name == 'release.json' or item.name.startswith(
-                ('dist/', 'server/', 'pocketbase/pb_hooks/', 'pocketbase/pb_migrations/'))
+                ('dist/', 'server/', 'pocketbase/pb_hooks/pig-king/'))
             if (not item.isfile() or not allowed or path.is_absolute()
                     or any(p.startswith('.') for p in path.parts)
                     or str(path) != item.name or item.name in names):
@@ -114,7 +114,6 @@ def verify(dist, policy=None):
         raise ValueError('Community health check failed')
     if policy.get('accounts') and health.get('accounts') != policy['accounts']:
         raise ValueError('Shared account database health check failed')
-    fetch('/api/health')
     for prefix in (('assets',) if retired else ('assets', 'ai-chat/assets')):
         expect_status(f'/{prefix}/__deploy_missing__.js', 404)
 
@@ -122,14 +121,13 @@ def verify(dist, policy=None):
 def wait_api():
     for _ in range(30):
         try:
-            for port, path in ((8091, '/api/pig-king/health'), (8090, '/api/health')):
-                with urllib.request.urlopen(f'http://127.0.0.1:{port}{path}', timeout=3) as response:
-                    if response.status != 200:
-                        raise ValueError('Health check failed')
+            with urllib.request.urlopen('http://127.0.0.1:8091/api/pig-king/health', timeout=3) as response:
+                if response.status != 200:
+                    raise ValueError('Health check failed')
             return
         except (OSError, ValueError):
             time.sleep(1)
-    raise RuntimeError('Services did not become healthy')
+    raise RuntimeError('Community API did not become healthy')
 
 
 def publish(stage, backup, root=ROOT):
@@ -147,11 +145,8 @@ def publish(stage, backup, root=ROOT):
             candidate['accounts'] = account_files
         if candidate != approved:
             raise ValueError('Unapproved MySQL migration or adapter; back up and migrate manually first')
-    if tree_hash(stage / 'pocketbase/pb_migrations') != tree_hash(root / 'app/pocketbase/pb_migrations'):
-        raise ValueError('PocketBase migrations changed; deploy manually first')
     backend = tree_hash(stage / 'server') != tree_hash(root / 'community/server')
     scoring = tree_hash(stage / 'pocketbase/pb_hooks/pig-king') != tree_hash(root / 'community/pocketbase/pb_hooks/pig-king')
-    hooks = tree_hash(stage / 'pocketbase/pb_hooks') != tree_hash(root / 'pb/pb_hooks')
     if backend:
         image = command('docker', 'inspect', '--format', '{{.Config.Image}}', 'lavamilk-community-api')
         # Install as an unprivileged user; no production environment, lifecycle scripts or Docker socket.
@@ -166,18 +161,13 @@ def publish(stage, backup, root=ROOT):
         targets.append(('server', 'community/server'))
     if scoring:
         targets.append(('pocketbase/pb_hooks/pig-king', 'community/pocketbase/pb_hooks/pig-king'))
-    if hooks:
-        targets.append(('pocketbase/pb_hooks', 'pb/pb_hooks'))
     # All backups finish before the first mutation.
     for _, relative in targets:
         shutil.copytree(root / relative, backup / relative)
-    (backup / 'restore.json').write_text(json.dumps({'targets': targets, 'api': backend or scoring, 'pb': hooks}))
+    (backup / 'restore.json').write_text(json.dumps({'targets': targets, 'api': backend or scoring}))
     try:
         for source, relative in targets[1:]:
             replace_tree(stage / source, root / relative)
-        if hooks:
-            command('chown', '-R', 'www:www', str(root / 'pb/pb_hooks'))
-            command('systemctl', 'restart', 'lavamilk-pb')
         if backend or scoring:
             command('docker', 'restart', 'lavamilk-community-api')
         wait_api()
@@ -210,9 +200,6 @@ def restore(backup, root=ROOT):
             shutil.copytree(backup / relative, root / relative, dirs_exist_ok=True)
         else:
             replace_tree(backup / relative, root / relative)
-    if record['pb']:
-        command('chown', '-R', 'www:www', str(root / 'pb/pb_hooks'))
-        command('systemctl', 'restart', 'lavamilk-pb')
     if record['api']:
         command('docker', 'restart', 'lavamilk-community-api')
     wait_api()

@@ -49,9 +49,11 @@ jobs:
             package-lock.json
             server/package-lock.json
             apps/ai-agent/package-lock.json
+            apps/cms-admin/package-lock.json
       - run: npm ci
       - run: npm ci --prefix server
       - run: npm ci --prefix apps/ai-agent
+      - run: npm ci --prefix apps/cms-admin
       - run: npx playwright install --with-deps chromium
       - run: npm run check:all
       - run: python3 ops/deploy/package.py release.tar.gz

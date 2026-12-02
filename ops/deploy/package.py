@@ -14,8 +14,10 @@ def main():
     subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--'], check=True)
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     tracked = subprocess.check_output(['git', 'ls-files', '-z', 'server',
-                                      'pocketbase/pb_hooks', 'pocketbase/pb_migrations']).decode().split('\0')
+                                      'pocketbase/pb_hooks/pig-king']).decode().split('\0')
     files = [Path(p) for p in tracked if p and '/tests/' not in p]
+    files.append(Path('server/cms/dist/start.js'))
+    assert Path('dist/cms/index.html').is_file()
     files += sorted(p for p in Path('dist').rglob('*') if p.is_file())
     assert Path('dist/index.html') in files and Path('dist/ai-chat/index.html') in files
     manifest = {}

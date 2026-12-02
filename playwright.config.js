@@ -8,8 +8,13 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: 'http://127.0.0.1:4173', locale: 'en-US', trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  webServer: [{
+    command: 'node --experimental-strip-types tests/e2e/content-service.js',
+    url: 'http://127.0.0.1:4182/api/site-content',
+    reuseExistingServer: false,
+  }, {
+    env: { CMS_UPSTREAM: 'http://127.0.0.1:4182' },
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173', reuseExistingServer: false,
-  },
+  }],
 });

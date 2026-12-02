@@ -38,12 +38,11 @@
 | Node 22 API 容器 | `lavamilk-community-api`，`127.0.0.1:8091` |
 | API 源码及依赖 | `/www/wwwroot/lavamilk.club/community` |
 | 前端 | `/www/wwwroot/lavamilk.club/dist` |
-| 原 CMS | `lavamilk-pb.service`，`127.0.0.1:8090` |
 | 私有模型 | `127.0.0.1:18081/v1/chat/completions`，Gemma/llama.cpp |
 
 API 部署包含 `server/` 及评分公开入口 `pocketbase/pb_hooks/pig-king/index.cjs`，运行 `npm ci --omit=dev --prefix server`。仅重启 API 即可更新代码。MySQL 数据目录独立于容器，重建容器不会清空排名；不要删除该目录。持久化并不代替备份，后续常规备份应使用 MySQL 一致性逻辑备份并在公开目录之外存放。
 
-Nginx `location ^~ /api/pig-king/` 代理到 8091，读取超时 120 秒；该段关闭 access log，避免 OAuth code 进入 URL 日志。原 `/api/` 和 `/_/` 继续代理 PocketBase。数据库和模型端口均未向公网开放。
+2026-11-11 起官网不再运行 PocketBase CMS，也不要求 `lavamilk-pb.service` 或 8090 健康检查。Nginx `location ^~ /api/pig-king/` 代理到 8091，读取超时 120 秒；该段关闭 access log，避免 OAuth code 进入 URL 日志。旧 PocketBase `/api/` 和 `/_/` 代理应在服务器维护窗口中移除，数据库和模型端口均未向公网开放。
 
 ## v4 历史扫描与毒舌审稿
 

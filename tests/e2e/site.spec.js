@@ -3,10 +3,20 @@ import { test, expect } from '@playwright/test';
 
 // Only external API responses are substituted; the production bundle and router run unchanged.
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/collections/**', route => route.fulfill({ status: 503, json: {} }));
   await page.route('**/api/pig-king/auth/session', route => route.fulfill({ json: { user: null, loginEnabled: true } }));
   await page.route('**/api/pig-king/chat/session', route => route.fulfill({ json: { user: null, loginEnabled: true, model: 'gemma-4-12b' } }));
   await page.route('**/api/pig-king/account-leaderboard', route => route.fulfill({ json: { items: [] } }));
+});
+
+test('site content uses language packs without PocketBase requests', async ({ page }) => {
+  const requests = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/collections/')) requests.push(request.url());
+  });
+  await page.goto('/');
+  await page.locator('header select').selectOption('zh-CN');
+  await page.reload();
+  expect(requests).toEqual([]);
 });
 
 test('top navigation shows a disabled toolbox and hides rankings on home and subpages', async ({ page }) => {

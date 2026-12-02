@@ -18,13 +18,13 @@
 
 ## 发布范围和限制
 
-产物只包含 `dist`、跟踪的 `server`、PocketBase hooks 与用于比对的 migrations；不含 node_modules、测试、数据库、环境文件和未跟踪内容。校验完整清单、commit 与每个文件 SHA-256，拒绝路径穿越、链接、隐藏文件和重复文件。
+产物只包含 `dist`、跟踪的 `server` 和社区评分仍在使用的 `pocketbase/pb_hooks/pig-king`；不含 PocketBase CMS migrations、其他后台 hooks、node_modules、测试、数据库、环境文件和未跟踪内容。校验完整清单、commit 与每个文件 SHA-256，拒绝路径穿越、链接、隐藏文件和重复文件。
 
-只有后端改变才在现行 Node 镜像中以用户 1000 执行 `npm ci --omit=dev --ignore-scripts`，不向安装容器传入生产凭据。只有受影响的 API 或 PocketBase 服务重启。前端保留旧哈希资源以支持已打开的页面，最后原子替换入口 HTML。
+只有后端改变才在现行 Node 镜像中以用户 1000 执行 `npm ci --omit=dev --ignore-scripts`，不向安装容器传入生产凭据。只有受影响的社区 API 会重启，不再重启 PocketBase。前端保留旧哈希资源以支持已打开的页面，最后原子替换入口 HTML。
 
-MySQL schema adapter (`server/community/lib/mysql.js`) 或 PocketBase migrations 变化会在任何线上文件写入前拒绝自动发布。此类变更需要单独的数据备份与迁移方案，并在人工完成后更新对应基线；本流程不自动迁移/回滚数据库、不运行 CMS seed/sync、不更新服务器上接收脚本自身、不改其他站点或容器。后端应保持对现有持久化数据的兼容性，文件回滚不能撤销业务写入。
+MySQL schema adapter (`server/community/lib/mysql.js`) 或版本化迁移变化会在任何线上文件写入前拒绝自动发布。此类变更需要单独的数据备份与迁移方案，并在人工完成后更新对应基线；本流程不自动迁移/回滚数据库、不运行 CMS seed/sync、不更新服务器上接收脚本自身、不改其他站点或容器。后端应保持对现有持久化数据的兼容性，文件回滚不能撤销业务写入。
 
-发布验证包括页面直达、全部主站构建资源字节、静态资源 404、社区及 CMS 健康状态。独立 AI 应用按服务器运行策略检查可用页面及资源，或严格检查停用状态 410。任何验证失败恢复本次保存的前后端文件并验证旧版本，GitHub 任务以失败结束。断开 SSH / TERM / INT 会尝试回滚；断电或 SIGKILL 需要管理员恢复。
+发布验证包括页面直达、全部主站构建资源字节、静态资源 404 和社区健康状态，不再请求 PocketBase `/api/health`。独立 AI 应用按服务器运行策略检查可用页面及资源，或严格检查停用状态 410。任何验证失败恢复本次保存的前后端文件并验证旧版本，GitHub 任务以失败结束。断开 SSH / TERM / INT 会尝试回滚；断电或 SIGKILL 需要管理员恢复。
 
 ## 服务器运行策略
 

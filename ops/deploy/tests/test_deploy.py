@@ -61,15 +61,14 @@ class DeploymentTests(unittest.TestCase):
     def setup_release(self):
         root, stage, backup = [self.base / p for p in ('root', 'stage', 'backup')]
         files = {'server/community/lib/mysql.js': 'schema', 'server/start.js': 'code',
-                 'pocketbase/pb_hooks/pig-king/index.cjs': 'score',
-                 'pocketbase/pb_migrations/1.js': 'migration', 'dist/index.html': 'old'}
+                 'pocketbase/pb_hooks/pig-king/index.cjs': 'score', 'dist/index.html': 'old'}
         for name, data in files.items():
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(data)
-        for source, target in (('server', 'community/server'), ('pocketbase/pb_hooks', 'pb/pb_hooks'),
+        for source, target in (('server', 'community/server'),
                                ('pocketbase/pb_hooks/pig-king', 'community/pocketbase/pb_hooks/pig-king'),
-                               ('pocketbase/pb_migrations', 'app/pocketbase/pb_migrations'), ('dist', 'dist')):
+                               ('dist', 'dist')):
             deploy.shutil.copytree(stage / source, root / target)
         (stage / 'dist/index.html').write_text('new')
         return root, stage, backup
@@ -96,13 +95,6 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual((root / 'community/server/start.js').read_text(), 'code')
         self.assertEqual(verify.call_count, 2)
         self.assertEqual(sum(c.args == ('docker', 'restart', 'lavamilk-community-api') for c in commands.call_args_list), 2)
-
-    def test_pocketbase_migration_change_stops_before_live_writes(self):
-        root, stage, backup = self.setup_release()
-        (stage / 'pocketbase/pb_migrations/2.js').write_text('migration')
-        with self.assertRaisesRegex(ValueError, 'migrations'):
-            deploy.publish(stage, backup, root)
-        self.assertFalse(backup.exists())
 
     def test_schema_change_stops_before_live_writes(self):
         root, stage, backup = self.setup_release()
@@ -154,8 +146,6 @@ class DeploymentTests(unittest.TestCase):
                     return '200' if wrong_status else ('410' if retired and path.startswith('/ai-chat') else '404')
                 if path == '/api/pig-king/health':
                     return json.dumps({'status': 'ok', 'database': 'mysql', 'accounts': accounts}).encode()
-                if path == '/api/health':
-                    return b'{}'
                 if path in ('/', '/docs', '/pig-king', '/ai-agent'):
                     return b'spa'
                 if path == '/ai-chat/':

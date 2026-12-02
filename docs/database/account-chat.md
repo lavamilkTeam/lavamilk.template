@@ -4,7 +4,7 @@
 
 ## 选型结论
 
-继续使用现有 **MySQL 8.4 LTS + InnoDB + mysql2**，账户与聊天放在 `lavamilk_community` 同一业务库，新增四张表。PocketBase 继续负责官网 CMS；会话、私密聊天内容不进入 CMS 公共集合。现有 Node API 是唯一数据库访问入口，浏览器通过带 HttpOnly Cookie 的同源 HTTP 接口访问。
+继续使用现有 **MySQL 8.4 LTS + InnoDB + mysql2**，账户与聊天放在 `lavamilk_community` 同一业务库，新增四张表。会话和私密聊天内容不进入官网公开内容；现有 Node API 是社区唯一数据库访问入口，浏览器通过带 HttpOnly Cookie 的同源 HTTP 接口访问。旧 PocketBase CMS 已于 2026-11-11 下线，不影响本方案。
 
 | 选择 | 本项目决策 | 理由与引入条件 |
 | --- | --- | --- |
